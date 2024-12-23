@@ -1,6 +1,8 @@
 import numpy as np
 import itertools
-from dataclasses import dataclass, astuple
+from dataclasses import dataclass
+import time
+import functools
 
 
 from utils.AOC import GridAOC
@@ -19,32 +21,50 @@ class Day4(GridAOC):
     def __init__(self):
         super().__init__()
         self.directions = [Point(*x) for x in itertools.product((-1, 0, 1), repeat=2) if x != (0, 0)]
+        self.x_max, self.y_max = self.input.shape
+
+    def get_point(self, point: Point):
+        if 0 <= point.x < self.x_max and 0 <= point.y < self.y_max:
+            return self.input[point.x, point.y]
+        else:
+            raise IndexError("Out of bounds")
     
     def part_1(self):
-        xmax, ymax = self.input.shape
-        
         count = 0
         for start_point in np.argwhere(self.input == "X"):
             for direction in self.directions:
                 pos = Point(*start_point)
                 for target in ("M", "A", "S"):
                     pos = pos + direction
-                    if 0 <= pos.x < xmax and 0 <= pos.y < ymax:
-                        if self.input[*astuple(pos)] == target:
+                    try:
+                        if self.get_point(pos) == target:
                             continue
                         break
-                    else:
+                    except IndexError:
                         break
                 else:
                     count += 1
                     
-        print(count)
+        return count
             
         
     def part_2(self):
-        ...
-        
+        count = 0
+        for start_point in np.argwhere(self.input == "A"):
+            start_point = Point(*start_point)
+            try:
+                diag1 = sorted([self.get_point(start_point + direction) for direction in [Point(1, 1), Point(-1, -1)]])
+                diag2 = sorted([self.get_point(start_point + direction) for direction in [Point(1, -1), Point(-1, 1)]])
+            except IndexError:
+                continue
+            
+            if (diag1 == ["M", "S"] and diag2 == ["M", "S"]):
+                count += 1
+                
+        return count
+                
         
 if __name__ == "__main__":
     day_4 = Day4()
-    day_4.part_1()
+    print(day_4.part_1())
+    print(day_4.part_2())
